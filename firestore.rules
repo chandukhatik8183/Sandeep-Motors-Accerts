@@ -189,10 +189,34 @@ service cloud.firestore {
     }
 
     // ---------- SERIAL NUMBER REGISTRY (one serial number = one asset) ----------
+    // The app writes one document per serial number: id = URL-encoded UPPER-CASE serial, data = { code, at }.
+    // FIX: before, any logged-in user could create ANY id pointing to ANY code, so a wrong entry could be planted to
+    // block a serial number. Now a new entry is accepted only if
+    //   (1) the writer has a real role (admin / full / editor / add-only),
+    //   (2) it has exactly the fields code + at, with a valid asset-code format,
+    //   (3) that asset exists (it may be created in the same batch) AND really contains this serial number
+    //       (Serial No., Monitor Serial No. or Company Number of the SIM).
+    function keyOf(v) { return (v is string) ? v.trim().upper() : ''; }
+    function serialOk(id, code) {
+      return existsAfter(/databases/$(database)/documents/assets/$(code))
+        && (
+          // serial numbers with special characters are stored URL-encoded (contain %); rules cannot decode them,
+          // for those the asset-must-exist check above is still enforced
+          id.matches('.*%.*')
+          || id == keyOf(getAfter(/databases/$(database)/documents/assets/$(code)).data.get('sn', ''))
+          || id == keyOf(getAfter(/databases/$(database)/documents/assets/$(code)).data.get('mon_sn', ''))
+          || id == keyOf(getAfter(/databases/$(database)/documents/assets/$(code)).data.get('cnum', ''))
+        );
+    }
     match /serials/{id} {
-      allow get: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['code','at'])
-        && request.resource.data.code is string && request.resource.data.code.size() < 40;
+      allow get: if isStaff() || isEditor() || isAddOnly();
+      allow create: if isStaff()
+        || ((isEditor() || isAddOnly())
+          && request.resource.data.keys().hasOnly(['code', 'at'])
+          && request.resource.data.code is string
+          && request.resource.data.code.matches('^[A-Z]{2}-[A-Z]{2}-[0-9]{4}$')
+          && request.resource.data.at is number
+          && serialOk(id, request.resource.data.code));
       allow update, delete: if isStaff() || isEditor();
     }
 

@@ -287,7 +287,7 @@ function ak(x){return String(x).replace(/[^A-Za-z0-9]+/g,"_")}
 function accLines(a){var s=a.acc||[],D=a.accd||{};return s.map(function(x){var v=D[ak(x)]||{},n=x==="Other"&&a.accOther?"Other: "+a.accOther:x,p=[];if(v.sn)p.push("SN: "+v.sn);if(v.pd)p.push("Purchased: "+v.pd);if(v.wt)p.push("Warranty till: "+v.wt);return[n,p.join("  ·  ")]})}
 function cv(a,k){if(k==="accd")return accLines(a).map(function(r){return r.join(" ")}).join("; ");var v=a[k];return Array.isArray(v)?v.join("; "):(v==null?"":v)}
 var $=function(i){return document.getElementById(i)};
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function opt(el,arr,first){if(first)el.add(new Option(first,""));arr.forEach(function(v){el.add(new Option(v,v))})}
 function pre(n){for(var i=0;i<CO.length;i++)if(CO[i][0]===n)return CO[i][1];return"XX"}
 function keysOf(t){if(t==="SIM")return["model","cnum","pnum","loc","st","plan","sn","usr","uemail","desg"];if(t==="ISP")return["model","sn","reg","bt","loc","aloc","dept","usr","pd","ptype","ct","bw","idate","wt","st","rm","sip","smask","sgw","dns1","dns2","bd","amn","amc"];var sp=T[t][1].filter(function(k){return MK.indexOf(k)<0}),mo=T[t][1].filter(function(k){return MK.indexOf(k)>-1});return BK.slice(0,2).concat(sp,BK.slice(2,8),mo,BK.slice(8))}
